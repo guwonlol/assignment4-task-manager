@@ -5,10 +5,7 @@
   <title>Task Manager</title>
 
   <style>
-    * {
-      box-sizing: border-box;
-      font-family: Arial, sans-serif;
-    }
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
 
     body {
       margin: 0;
@@ -21,18 +18,14 @@
     }
 
     .app {
-      width: 420px;
+      width: 440px;
       background: #1f1f2e;
       border-radius: 14px;
       padding: 24px;
       box-shadow: 0 20px 40px rgba(0,0,0,0.4);
     }
 
-    h1 {
-      text-align: center;
-      margin-bottom: 20px;
-      font-size: 24px;
-    }
+    h1 { text-align: center; margin-bottom: 20px; }
 
     .form {
       display: flex;
@@ -45,135 +38,139 @@
       padding: 10px;
       border-radius: 8px;
       border: none;
-      font-size: 14px;
     }
 
     button {
       padding: 12px;
       border-radius: 10px;
-      border: none;
       background: #4f7cff;
       color: #fff;
-      font-size: 15px;
+      border: none;
       cursor: pointer;
-      transition: background 0.2s;
     }
 
-    button:hover {
-      background: #3a64e8;
-    }
-
-    ul {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-    }
+    ul { list-style: none; padding: 0; }
 
     li {
       background: #2a2a3d;
       padding: 12px;
       border-radius: 10px;
       margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 14px;
     }
 
-    .status {
-      font-size: 12px;
-      opacity: 0.8;
-    }
-
-    .empty {
-      text-align: center;
-      opacity: 0.6;
-      font-size: 14px;
-    }
+    .category { color: #8fb3ff; font-size: 12px; }
+    .status { font-size: 12px; opacity: 0.8; }
+    .empty { text-align: center; opacity: 0.6; }
   </style>
 </head>
 <body>
 
-  <div class="app">
-    <h1>Task Manager</h1>
+<div class="app">
+  <h1>Task Manager</h1>
 
-    <div class="form">
-      <input id="title" placeholder="Title" />
-      <input id="description" placeholder="Description" />
-      
-      <select id="priority">
-        <option value="">Priority</option>
-        <option value="1">1 (Low)</option>
-        <option value="2">2</option>
-        <option value="3">3</option>
-        <option value="4">4</option>
-        <option value="5">5 (High)</option>
-      </select>
+  <div class="form">
+    <input id="title" placeholder="Title" />
+    <input id="description" placeholder="Description" />
 
-      <button onclick="addTask()">Add Task</button>
-    </div>
+    <select id="category">
+      <option value="" disabled selected>Category</option>
+    </select>
 
-    <ul id="taskList">
-      <li class="empty">No tasks yet</li>
-    </ul>
+    <select id="priority">
+      <option value="" disabled selected>Priority</option>
+      <option value="1">1 (Low)</option>
+      <option value="2">2</option>
+      <option value="3">3</option>
+      <option value="4">4</option>
+      <option value="5">5 (High)</option>
+    </select>
+
+    <button onclick="addTask()">Add Task</button>
   </div>
 
-  <script>
-    const list = document.getElementById("taskList");
+  <ul id="taskList">
+    <li class="empty">No tasks yet</li>
+  </ul>
+</div>
 
-    async function loadTasks() {
-      const res = await fetch("/tasks");
-      const tasks = await res.json();
+<script>
+const titleInput = document.getElementById("title");
+const descriptionInput = document.getElementById("description");
+const prioritySelect = document.getElementById("priority");
+const categorySelect = document.getElementById("category");
+const list = document.getElementById("taskList");
 
-      list.innerHTML = "";
+async function loadCategories() {
+  const res = await fetch("/categories");
+  const categories = await res.json();
 
-      if (tasks.length === 0) {
-        list.innerHTML = '<li class="empty">No tasks yet</li>';
-        return;
-      }
+  categories.forEach(c => {
+    const opt = document.createElement("option");
+    opt.value = c._id;
+    opt.textContent = c.name;
+    categorySelect.appendChild(opt);
+  });
+}
 
-      tasks.forEach(t => {
-        const li = document.createElement("li");
-        li.innerHTML = `
-          <div>
-            <strong>${t.title}</strong><br/>
-            <span class="status">${t.status} · priority ${t.priority}</span>
-          </div>
-        `;
-        list.appendChild(li);
-      });
-    }
+async function loadTasks() {
+  const res = await fetch("/tasks");
+  const tasks = await res.json();
 
-    async function addTask() {
-      const title = document.getElementById("title").value;
-      const description = document.getElementById("description").value;
-      const priority = document.getElementById("priority").value;
+  list.innerHTML = "";
 
-      if (!title || !description || !priority) {
-        alert("Please fill all fields");
-        return;
-      }
+  if (tasks.length === 0) {
+    list.innerHTML = '<li class="empty">No tasks yet</li>';
+    return;
+  }
 
-      await fetch("/tasks", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title,
-          description,
-          priority: Number(priority),
-          status: "pending"
-        })
-      });
+  tasks.forEach(t => {
+    const li = document.createElement("li");
+    li.innerHTML = `
+      <strong>${t.title}</strong><br/>
+      <span class="category">${t.category.name}</span><br/>
+      <span class="status">${t.status} · priority ${t.priority}</span>
+    `;
+    list.appendChild(li);
+  });
+}
 
-      document.getElementById("title").value = "";
-      document.getElementById("description").value = "";
-      document.getElementById("priority").value = "";
+async function addTask() {
+  const title = titleInput.value;
+  const description = descriptionInput.value;
+  const priority = prioritySelect.value;
+  const category = categorySelect.value;
 
-      loadTasks();
-    }
+  if (!title || !description || !priority || !category) {
+    alert("Please fill all fields");
+    return;
+  }
 
-    loadTasks();
-  </script>
+  await fetch("/tasks", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+
+    },
+    body: JSON.stringify({
+      title,
+      description,
+      priority: Number(priority),
+      category
+    })
+  });
+
+  titleInput.value = "";
+  descriptionInput.value = "";
+  prioritySelect.value = "";
+  categorySelect.value = "";
+
+  loadTasks();
+}
+
+
+loadCategories();
+loadTasks();
+</script>
 
 </body>
 </html>
